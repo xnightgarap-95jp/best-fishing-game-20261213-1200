@@ -1,64 +1,66 @@
-# Dawnlight Pier
+# TideLedger — 24 Species, 6 Waters, Tension-Reading Fight
 
 [![make.fun · best-fishing-game-20261213-1200](https://make.fun/badge/best-fishing-game-20261213-1200.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
-[![rank](https://make.fun/badge/best-fishing-game-20261213-1200/xnightgarap-95jp/best-fishing-game-20261213-1200/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
-[![reward](https://make.fun/badge/best-fishing-game-20261213-1200/xnightgarap-95jp/best-fishing-game-20261213-1200/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![make.fun rank](https://make.fun/badge/best-fishing-game-20261213-1200/xnightgarap-95jp/best-fishing-game-20261213-1200/rank.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200/leaderboard?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
+[![make.fun reward](https://make.fun/badge/best-fishing-game-20261213-1200/xnightgarap-95jp/best-fishing-game-20261213-1200/reward.svg)](https://make.fun/bounty/best-fishing-game-20261213-1200?utm_source=github&utm_medium=readme&utm_campaign=best-fishing-game-20261213-1200)
 
-A small fishing day on one pier, built for the
-[make.fun best fishing game bounty](https://make.fun/bounty/best-fishing-game-20261213-1200).
-It plays offline in a desktop browser from static files — no network, no build step.
+Entry for the make.fun bounty: https://make.fun/bounty/best-fishing-game-20261213-1200
 
-![Cover: a Reed Pike arcs out of the water at dusk, catch card and day log up](screenshots/1-cover.jpg)
+A complete, original, offline fishing game in plain static files. No build step,
+no network requests, keyboard + mouse.
 
-## How a day goes
+## The game
 
-- **Pick a spot** — `1` Reed Shallows, `2` Sunken Wreck, `3` Deep Channel.
-  Each band of water holds different fish, and the cheap hazel rod
-  physically cannot reach the channel.
-- **Cast** — hold `SPACE` (or press) to charge, release to throw.
-  Every cast costs an hour: dawn, midday, dusk and night change the
-  light *and* which species feed. Moon Trout want first/last light;
-  the Lantern Catfish only stirs after dark.
-- **Read the bite** — small bobber dips are nibbles. Strike at one and
-  the fish leaves. Wait for the deep pull, the bursting ring and the
-  `!`, then press to hook.
-- **Play the fish** — hold to reel, ease off when it runs. Line tension
-  has a safe band set by your line: bully it and it snaps, go slack and
-  the hook shakes free.
-- **Sell and upgrade** — the day log prices every fish in the keep-net.
-  `B` opens the pier shop: longer rods reach further with a steadier
-  power needle, better bait bites sooner and tempts rarer fish,
-  stronger line widens the safe tension band. `S` sells the catch.
+You keep the tide ledger: **2500 coins in 7 days**, then fish on. Every cast
+moves the clock 45 minutes through dawn, day, dusk and night, under 5 weathers.
 
-Six original species — Sun Perch, Glass Minnow, Copper Carp, Reed Pike,
-Moon Trout, Lantern Catfish — each drawn to look like itself, cruising
-their home water where you can see them before you cast.
+- **6 waters** — Embermill Pond, Gullshade Harbor, Fernshade River, Moonlit
+  Quarry, Saltmarsh Flats, Crownpeak Tarn — unlocked with coins, each with its
+  own depth, silhouette and species pool.
+- **24 species**, each with a depth zone, favourite baits, feeding hour and
+  weather, rarity stars, size/weight ranges and a fight style (runner, diver,
+  jumper, shaker, steady). Fish are drawn parametrically: pattern, fins and
+  colours come from the species data.
+- **Cast by zone**: hold to charge, release to cast. Shallow, mid and deep
+  water hold different fish. Nibbles lie; when the real bite comes a gold ring
+  shrinks — press inside it, centre for a PERFECT hook.
+- **Tension-reading fight**: hold to reel, but read the fish. Reel in the green
+  zone, ease off on the surge, give line on the long run, slack the jump,
+  feather the head-shake, lean against the run with ←/→. Red snaps the line,
+  slack shakes the hook free.
+- **Ledger economy**: basket, sell at the shop, one market species pays double
+  each day, 3 daily quests from a pool of 12, a species log of all 24, and a
+  day-by-day ledger of what each day was worth.
+- **Tackle**: 8 baits with stock, 6 rods trading cast power against tension
+  control. Synthesised sound (splash, bite, reel, catch), M to mute, progress
+  saved in localStorage.
+
+## Controls
+
+- Mouse aims, hold Space/click to charge, release to cast
+- Space/click inside the gold ring to hook
+- Hold Space/click to reel, ←/→ (or A/D) to lean
+- Q/E swap bait · 1–6 travel waters · B shop · L log · M mute
 
 ## Run it
 
 ```sh
-node serve.ts          # serves game/ at http://localhost:8080
-```
-
-Or open `game/index.html` through any static file server.
-Hand-in (copies `game/` + `screenshots/` out and writes the dossier):
-
-```sh
-mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts
+node serve.ts            # serves game/ on http://localhost:8080
+mkdir -p out && MAKEFUN_OUTPUT_DIR=out node main.ts   # writes out/dossier.json
 ```
 
 ## Layout
 
-| File | Job |
-|---|---|
-| `game/src/lake-data.js` | Spots, hours, species, shop gear — pure data |
-| `game/src/fishing-state.js` | Cast / bite / reel rules, catch log, shop logic |
-| `game/src/fish-art.js` | One painter per species body plan |
-| `game/src/scene-art.js` | Sky, cutaway water, pier, angler, line and bobber |
-| `game/src/hud-panels.js` | Top bar, day log, catch card, meters, shop |
-| `game/src/sound-synth.js` | Synthesized WebAudio cues, no audio files |
-| `game/src/shot-scenes.js` | Deterministic staged states for screenshots |
-| `game/src/main.js` | Boot, frame loop, keyboard/mouse wiring |
-| `main.ts` | Hand-in: copies the game out, writes `dossier.json` |
+- `game/index.html` — page shell and canvas
+- `game/src/data.js` — waters, species, baits, rods, weathers, quests
+- `game/src/engine.js` — rng, day cycle, cast/bite/fight, shop, quests, ledger
+- `game/src/render-scene.js` — sky, water, silhouettes, angler, line, fish
+- `game/src/render-hud.js` — ledger rail, tension bar, shop/log/caught panels
+- `game/src/main.js` — input, loop, modes, save/load
+- `game/src/shots-scenes.js` — deterministic screenshot scenes
+- `game/src/audio.js` — WebAudio synth, no audio files
+- `main.ts` — hand-in program (copies game/ + screenshots/, writes dossier)
+- `vendor/makefun-game.ts` — kit library, unchanged
+- `screenshots/` — 4 real renders of the game
 
-MIT licensed — see `LICENSE`.
+MIT licensed.

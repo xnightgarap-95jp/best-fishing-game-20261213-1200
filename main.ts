@@ -1,54 +1,75 @@
-// main.ts — hands Dawnlight Pier in: copies game/ and screenshots/ from
-// this repository to the output directory and writes dossier.json with
-// the kit's buildDossier. Outside the grader, MAKEFUN_OUTPUT_DIR stands
-// in for /output.
+// TideLedger hand-in program (Node 22, standard library only).
+// Copies game/ and screenshots/ beside this file into the output directory and
+// writes dossier.json with the vendored make.fun library, then prints the entry
+// identity so a local run shows exactly what was handed in.
 
-import { cpSync, mkdirSync, readdirSync, rmSync, statSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { cpSync, existsSync, mkdirSync, readdirSync, statSync, writeFileSync } from 'node:fs';
+import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { buildDossier } from './vendor/makefun-game.ts';
+import { buildDossier, DossierError, type DossierCaps } from './vendor/makefun-game.ts';
 
-const repoDir = dirname(fileURLToPath(import.meta.url));
-const outputDir = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
+const ENTRY = {
+  title: 'TideLedger — 24 Species, 6 Waters, Tension-Reading Fight',
+  systems: [
+    '6 waters with unlocks, depth zones and their own silhouettes',
+    '24 species, each with zone, bait, hour and weather preferences',
+    'cast charge picks shallow / mid / deep; nibbles lie, gold ring hooks',
+    'tension fight: reel in the green, ease the surge, slack the jump, lean the run',
+    '8 baits, 6 rods, market species pays double, 3 daily quests',
+    'basket, day ledger, species log 24, 2500 coins in 7 days',
+  ],
+};
 
-// The entry in one breath, printed after the hand-in so a run log shows
-// what was actually shipped.
-const ENTRY_FEATURES = [
-  'three spots (Reed Shallows, Sunken Wreck, Deep Channel) with their own fish',
-  'an hour per cast: dawn, midday, dusk and night change what feeds',
-  'bite reading: fake nibbles punish mashing, the deep pull is the strike',
-  'tension reeling: hold to gain line, ease off during a run or snap',
-  'pier shop: rods reach further, bait bites sooner, line forgives more',
-  'day log pricing every catch in the keep-net',
-] as const;
+const here = fileURLToPath(new URL('.', import.meta.url));
+const out = process.env.MAKEFUN_OUTPUT_DIR ?? '/output';
 
-function copyTree(from: string, to: string): number {
-  rmSync(to, { recursive: true, force: true });
-  cpSync(from, to, { recursive: true });
-  let files = 0;
-  const walk = (dir: string): void => {
-    for (const name of readdirSync(dir).sort()) {
-      const path = join(dir, name);
-      if (statSync(path).isDirectory()) walk(path);
-      else files += 1;
-    }
-  };
-  walk(to);
-  return files;
+mkdirSync(out, { recursive: true });
+cpSync(join(here, 'game'), join(out, 'game'), { recursive: true });
+mkdirSync(join(out, 'screenshots'), { recursive: true });
+if (existsSync(join(here, 'screenshots'))) {
+  cpSync(join(here, 'screenshots'), join(out, 'screenshots'), { recursive: true });
 }
 
-mkdirSync(outputDir, { recursive: true });
-const gameFiles = copyTree(join(repoDir, 'game'), join(outputDir, 'game'));
-const shotFiles = copyTree(join(repoDir, 'screenshots'), join(outputDir, 'screenshots'));
-
-const dossier = buildDossier(outputDir, {
+const caps: DossierCaps = {
   text_max_bytes: 163840,
   screenshots: { max: 4, max_bytes: 262144 },
   game_max_files: 993,
-  game_max_bytes: 48 * 1024 * 1024,
+  game_max_bytes: 50331648,
   game_path_max_bytes: 1000,
-});
-writeFileSync(join(outputDir, 'dossier.json'), dossier);
+};
 
-console.log(`Dawnlight Pier handed in: ${gameFiles} game files, ${shotFiles} screenshots, dossier ${dossier.length} bytes.`);
-for (const feature of ENTRY_FEATURES) console.log(`  - ${feature}`);
+function countFiles(dir: string): { files: number; bytes: number } {
+  let files = 0;
+  let bytes = 0;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    const path = join(dir, entry.name);
+    if (entry.isDirectory()) {
+      const sub = countFiles(path);
+      files += sub.files;
+      bytes += sub.bytes;
+    } else if (entry.isFile()) {
+      files += 1;
+      bytes += statSync(path).size;
+    }
+  }
+  return { files, bytes };
+}
+
+try {
+  const dossier = buildDossier(out, caps);
+  writeFileSync(join(out, 'dossier.json'), dossier);
+  const game = countFiles(join(out, 'game'));
+  const shots = readdirSync(join(out, 'screenshots')).filter((n) => !n.startsWith('.')).sort();
+  console.log(ENTRY.title);
+  for (const system of ENTRY.systems) console.log(' - ' + system);
+  console.log('game/: ' + game.files + ' files, ' + game.bytes + ' bytes');
+  console.log('screenshots/: ' + shots.join(', '));
+  console.log('dossier.json: ' + Buffer.byteLength(dossier) + ' bytes written to ' + out);
+} catch (err) {
+  if (err instanceof DossierError) {
+    console.error('main.ts: dossier refused: ' + err.message);
+    process.exitCode = 1;
+  } else {
+    throw err;
+  }
+}
